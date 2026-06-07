@@ -1,0 +1,81 @@
+@startuml
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+package "Client" {
+  [React Frontend] as WEB
+}
+
+package "Edge" {
+  [Nginx API Gateway] as GW
+}
+
+package "Spring Boot Services" {
+  [User Service] as US
+  [Product Service] as PS
+  [Cart Service] as CS
+  [Order Service] as OS
+  [Payment Service] as PMS
+  [Shipping Service] as SHS
+  [Review Service] as RS
+  [Search Service] as SS
+  [Notification Service] as NS
+}
+
+package "FastAPI AI Services" {
+  [AI Service] as AIS
+}
+
+package "Infra" {
+  database "PostgreSQL" as PG
+  database "Redis" as REDIS
+  database "Neo4j" as NEO
+  database "Qdrant" as QD
+  queue "RabbitMQ" as MQ
+}
+
+WEB --> GW
+
+GW --> US
+GW --> PS
+GW --> CS
+GW --> OS
+GW --> PMS
+GW --> SHS
+GW --> RS
+GW --> SS
+GW --> AIS
+GW --> NS
+
+US --> PG
+PS --> PG
+CS --> REDIS
+OS --> PG
+PMS --> PG
+SHS --> PG
+RS --> PG
+SS --> PG
+SS --> QD
+AIS --> NEO
+AIS --> QD
+AIS --> REDIS
+NS --> PG
+
+US --> MQ
+PS --> MQ
+CS --> MQ
+OS --> MQ
+PMS --> MQ
+SHS --> MQ
+RS --> MQ
+SS --> MQ
+AIS --> MQ
+NS --> MQ
+
+MQ --> SS
+MQ --> AIS
+MQ --> NS
+MQ --> OS
+MQ --> SHS
+@enduml

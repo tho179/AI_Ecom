@@ -1,0 +1,88 @@
+@startuml
+left to right direction
+skinparam shadowing false
+skinparam componentStyle rectangle
+
+package "Data Sources" {
+  [Amazon Product Metadata] as APM
+  [Amazon Reviews] as AR
+  [RetailRocket] as RR
+}
+
+package "Ingestion Layer" {
+  [Batch Ingestion Jobs] as BI
+  [Schema Validation] as SV
+  [Quarantine Store] as QS
+}
+
+package "ETL Layer" {
+  [Cleaning & Deduplication] as CL
+  [Normalization] as NM
+  [Feature Engineering] as FE
+  [Entity Resolution] as ER
+  [Embedding Generation] as EG
+  [Graph Building] as GB
+}
+
+package "Data Lake" {
+  database "Raw Zone" as RAW
+  database "Silver Zone" as SILVER
+  database "Gold Zone" as GOLD
+}
+
+package "Serving Stores" {
+  database "PostgreSQL" as PG
+  database "Neo4j" as NEO
+  database "Qdrant" as QD
+}
+
+APM --> BI
+AR --> BI
+RR --> BI
+
+BI --> RAW
+BI --> SV
+SV --> QS
+SV --> CL
+RAW --> CL
+CL --> NM
+NM --> FE
+FE --> ER
+ER --> EG
+ER --> GB
+
+CL --> SILVER
+FE --> GOLD
+NM --> SILVER
+GB --> GOLD
+EG --> QD
+GB --> NEO
+NM --> PG
+FE --> PG
+ER --> PG
+
+RAW --> GOLD : historical reprocessing
+GOLD --> PG : curated facts
+GOLD --> NEO : graph export
+GOLD --> QD : vector input
+
+note bottom of PG
+PostgreSQL stores normalized business tables:
+product, brand, category, review,
+user_interaction_event, session_fact
+end note
+
+note bottom of NEO
+Neo4j stores product-user-review graph:
+Product, Brand, Category, User, Review,
+InteractsWith, Reviewed, BelongsTo, SimilarTo
+end note
+
+note bottom of QD
+Qdrant stores collections:
+product_embeddings, review_embeddings,
+user_embeddings, session_embeddings,
+graphrag_embeddings
+end note
+
+@enduml

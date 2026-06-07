@@ -1,0 +1,1 @@
+# Qdrant ingestion service package

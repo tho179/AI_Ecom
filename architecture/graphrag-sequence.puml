@@ -1,0 +1,31 @@
+@startuml
+actor User
+participant "GraphRAG API" as API
+participant "Intent Detector" as ID
+participant "Entity Linker" as EL
+participant "Neo4j Retriever" as NR
+participant "Qdrant Retriever" as QR
+participant "Ranking Engine" as RE
+participant "Context Fusion" as CF
+participant "Prompt Builder" as PB
+participant "Llama 3" as L3
+
+User -> API : question
+API -> ID : detect intent(question)
+ID --> API : intent + confidence
+API -> EL : link entities(question, intent)
+EL --> API : linked entities + confidence
+API -> NR : graph retrieve(entities, intent)
+NR --> API : graph paths + graph evidence
+API -> QR : vector retrieve(question, entities, intent)
+QR --> API : chunks + scores
+API -> RE : rank(graph evidence, chunks, intent, entities)
+RE --> API : ranked evidence
+API -> CF : fuse(ranked evidence)
+CF --> API : context bundle + citations
+API -> PB : build prompt(question, context bundle)
+PB --> API : final prompt
+API -> L3 : generate(final prompt)
+L3 --> API : grounded answer
+API --> User : answer + citations + confidence
+@enduml

@@ -1,0 +1,44 @@
+@startuml
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+title AI E-Commerce Platform - Context Diagram
+
+actor Customer as CUST
+actor Administrator as ADMIN
+actor SupportAgent as SUPPORT
+actor Operator as OPS
+
+rectangle "External Systems" {
+  [Payment Gateway] as PAY_EXT
+  [Shipping Carrier] as SHIP_EXT
+  [Email / SMS Provider] as NOTIFY_EXT
+  [GitHub / Source Control] as SCM
+}
+
+rectangle "AI E-Commerce Platform" as SYSTEM {
+  [React Frontend] as FE
+  [Nginx API Gateway] as GW
+  [Spring Boot Commerce Services] as COM
+  [FastAPI AI Service] as AIS
+}
+
+CUST --> FE : browse, checkout, chat
+ADMIN --> FE : catalog and order administration
+SUPPORT --> FE : customer support
+OPS --> SCM : commit / review / merge
+
+FE --> GW : HTTPS / JSON
+GW --> COM : REST
+GW --> AIS : REST
+
+COM --> PAY_EXT : payment authorization
+COM --> SHIP_EXT : shipment requests
+COM --> NOTIFY_EXT : notifications
+AIS --> NOTIFY_EXT : conversational responses / alerts
+
+note bottom of SYSTEM
+System boundary includes all browser, gateway, commerce, and AI capabilities.
+end note
+
+@enduml

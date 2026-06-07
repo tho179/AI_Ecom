@@ -1,0 +1,93 @@
+@startuml
+left to right direction
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam componentStyle rectangle
+
+node "Docker Host" {
+  node "edge-net" as EDGE {
+    artifact "frontend" as FE
+    artifact "gateway" as GW
+  }
+
+  node "app-net\n(internal)" as APP {
+    artifact "user-service" as US
+    artifact "product-service" as PS
+    artifact "cart-service" as CS
+    artifact "order-service" as OS
+    artifact "payment-service" as PMS
+    artifact "shipping-service" as SHS
+    artifact "review-service" as RS
+    artifact "ai-service" as AIS
+  }
+
+  node "data-net\n(internal)" as DATA {
+    database "postgres" as PG
+    database "neo4j" as NEO
+    database "qdrant" as QD
+    database "redis" as REDIS
+    queue "rabbitmq" as MQ
+  }
+
+  node "Named Volumes" as VOL {
+    artifact "postgres_data" as VPG
+    artifact "neo4j_data" as VNEO
+    artifact "qdrant_data" as VQD
+    artifact "redis_data" as VR
+    artifact "rabbitmq_data" as VMQ
+    artifact "nginx_logs" as VLOG
+  }
+}
+
+FE --> GW
+GW --> US
+GW --> PS
+GW --> CS
+GW --> OS
+GW --> PMS
+GW --> SHS
+GW --> RS
+GW --> AIS
+
+US --> PG
+PS --> PG
+PS --> QD
+CS --> REDIS
+OS --> PG
+PMS --> PG
+SHS --> PG
+RS --> PG
+AIS --> PG
+AIS --> NEO
+AIS --> QD
+AIS --> REDIS
+
+US --> MQ
+PS --> MQ
+CS --> MQ
+OS --> MQ
+PMS --> MQ
+SHS --> MQ
+RS --> MQ
+AIS --> MQ
+
+PG --> VPG
+NEO --> VNEO
+QD --> VQD
+REDIS --> VR
+MQ --> VMQ
+GW --> VLOG
+
+note bottom of EDGE
+edge-net: exposed to host for client traffic
+end note
+
+note bottom of APP
+app-net: internal service mesh behind the gateway
+end note
+
+note bottom of DATA
+data-net: private persistence and message infrastructure
+end note
+
+@enduml

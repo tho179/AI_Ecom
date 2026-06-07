@@ -1,0 +1,465 @@
+# ═══════════════════════════════════════════════════════════════════
+# AI E-Commerce Platform – Docker Compose
+# ═══════════════════════════════════════════════════════════════════
+# Usage:  docker compose up -d
+#         docker compose down
+#         docker compose logs -f <service>
+# ═══════════════════════════════════════════════════════════════════
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-python-healthcheck: &python-healthcheck
+  interval: 30s
+  timeout: 5s
+  start_period: 15s
+  retries: 3
+
+# ─── Networks ────────────────────────────────────────────────────
+# edge-net:  Internet ↔ gateway / frontend (external-facing)
+# app-net:   gateway  ↔ microservices (internal only)
+# data-net:  microservices ↔ datastores (internal only)
+# ─────────────────────────────────────────────────────────────────
+networks:
+  edge-net:
+    driver: bridge
+  app-net:
+    driver: bridge
+    internal: true
+  data-net:
+    driver: bridge
+    internal: true
+
+# ─── Volumes ─────────────────────────────────────────────────────
+volumes:
+  postgres_data:
+  neo4j_data:
+  neo4j_logs:
+  qdrant_data:
+  redis_data:
+  rabbitmq_data:
+  nginx_logs:
+
+# ═══════════════════════════════════════════════════════════════════
+#  S E R V I C E S
+# ═══════════════════════════════════════════════════════════════════
+services:
+
+  # ───────────────────────────────────────────────────────────────
+  #  INFRASTRUCTURE – Datastores & Message Broker
+  # ───────────────────────────────────────────────────────────────
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: ai-ecommerce-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ai_ecommerce
+      POSTGRES_PASSWORD: ai_ecommerce
+      POSTGRES_DB: ai_ecommerce
+      PGDATA: /var/lib/postgresql/data/pgdata
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./infra/postgres/init-schemas.sql:/docker-entrypoint-initdb.d/init-schemas.sql:ro
+    networks:
+      - data-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ai_ecommerce -d ai_ecommerce"]
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      retries: 5
+    logging: *default-logging
+
+  neo4j:
+    image: neo4j:5
+    container_name: ai-ecommerce-neo4j
+    restart: unless-stopped
+    environment:
+      NEO4J_AUTH: neo4j/neo4j12345
+      NEO4J_server_memory_pagecache_size: 512M
+      NEO4J_server_memory_heap_initial__size: 512M
+      NEO4J_server_memory_heap_max__size: 512M
+    ports:
+      - "7474:7474"
+      - "7687:7687"
+    volumes:
+      - neo4j_data:/data
+      - neo4j_logs:/logs
+    networks:
+      - data-net
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:7474 || exit 1"]
+      interval: 15s
+      timeout: 10s
+      start_period: 45s
+      retries: 5
+    logging: *default-logging
+
+  qdrant:
+    image: qdrant/qdrant:v1.12.2
+    container_name: ai-ecommerce-qdrant
+    restart: unless-stopped
+    ports:
+      - "6333:6333"
+      - "6334:6334"
+    volumes:
+      - qdrant_data:/qdrant/storage
+    networks:
+      - data-net
+    healthcheck:
+      test: ["CMD", "bash", "-c", "cat < /dev/null > /dev/tcp/127.0.0.1/6333"]
+      interval: 10s
+      timeout: 5s
+      start_period: 15s
+      retries: 5
+    logging: *default-logging
+
+  redis:
+    image: redis:7-alpine
+    container_name: ai-ecommerce-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - data-net
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      start_period: 10s
+      retries: 5
+    logging: *default-logging
+
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: ai-ecommerce-rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    networks:
+      - data-net
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 15s
+      timeout: 10s
+      start_period: 30s
+      retries: 5
+    logging: *default-logging
+
+  # ───────────────────────────────────────────────────────────────
+  #  APPLICATION – Microservices
+  # ───────────────────────────────────────────────────────────────
+
+  user-service:
+    build:
+      context: ./services/user
+      dockerfile: Dockerfile
+    image: ai-ecommerce/user-service:latest
+    container_name: ai-ecommerce-user-service
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+asyncpg://ai_ecommerce:ai_ecommerce@postgres:5432/ai_ecommerce
+      REDIS_URL: redis://redis:6379/0
+      JWT_SECRET: super-secret-jwt-key-change-in-production
+      ACCESS_TOKEN_EXPIRE_MINUTES: "15"
+      REFRESH_TOKEN_EXPIRE_DAYS: "30"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      app-net:
+        aliases:
+          - auth-service
+      data-net: {}
+    expose:
+      - "8001"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health')"]
+      <<: *python-healthcheck
+    logging: *default-logging
+
+  product-service:
+    build:
+      context: ./services/product
+      dockerfile: Dockerfile
+    image: ai-ecommerce/product-service:latest
+    container_name: ai-ecommerce-product-service
+    restart: unless-stopped
+    environment:
+      PRODUCT_DATABASE_URL: postgresql+asyncpg://ai_ecommerce:ai_ecommerce@postgres:5432/ai_ecommerce
+      PRODUCT_RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
+      PRODUCT_DB_POOL_SIZE: "10"
+      PRODUCT_DB_MAX_OVERFLOW: "5"
+      PRODUCT_LOG_LEVEL: INFO
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - app-net
+      - data-net
+    expose:
+      - "8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health')"]
+      <<: *python-healthcheck
+    logging: *default-logging
+
+  cart-service:
+    build:
+      context: ./services/cart
+      dockerfile: Dockerfile
+    image: ai-ecommerce/cart-service:latest
+    container_name: ai-ecommerce-cart-service
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+asyncpg://ai_ecommerce:ai_ecommerce@postgres:5432/ai_ecommerce
+      REDIS_URL: redis://redis:6379/1
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - app-net
+      - data-net
+    expose:
+      - "8003"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8003/health')"]
+      <<: *python-healthcheck
+    logging: *default-logging
+
+  order-service:
+    build:
+      context: ./services/order
+      dockerfile: Dockerfile
+    image: ai-ecommerce/order-service:latest
+    container_name: ai-ecommerce-order-service
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+asyncpg://ai_ecommerce:ai_ecommerce@postgres:5432/ai_ecommerce
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - app-net
+      - data-net
+    expose:
+      - "8002"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8002/health')"]
+      <<: *python-healthcheck
+    logging: *default-logging
+
+  payment-service:
+    build:
+      context: ./services/payment
+      dockerfile: Dockerfile
+    image: ai-ecommerce/payment-service:latest
+    container_name: ai-ecommerce-payment-service
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+asyncpg://ai_ecommerce:ai_ecommerce@postgres:5432/ai_ecommerce
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - app-net
+      - data-net
+    expose:
+      - "8004"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8004/health')"]
+      <<: *python-healthcheck
+    logging: *default-logging
+
+  shipping-service:
+    build:
+      context: ./services/shipping
+      dockerfile: Dockerfile
+    image: ai-ecommerce/shipping-service:latest
+    container_name: ai-ecommerce-shipping-service
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+asyncpg://ai_ecommerce:ai_ecommerce@postgres:5432/ai_ecommerce
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - app-net
+      - data-net
+    expose:
+      - "8005"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8005/health')"]
+      <<: *python-healthcheck
+    logging: *default-logging
+
+  review-service:
+    build:
+      context: ./services/review
+      dockerfile: Dockerfile
+    image: ai-ecommerce/review-service:latest
+    container_name: ai-ecommerce-review-service
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+asyncpg://ai_ecommerce:ai_ecommerce@postgres:5432/ai_ecommerce
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - app-net
+      - data-net
+    expose:
+      - "8006"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8006/health')"]
+      <<: *python-healthcheck
+    logging: *default-logging
+
+  search-service:
+    build:
+      context: ./services/search
+      dockerfile: Dockerfile
+    image: ai-ecommerce/search-service:latest
+    container_name: ai-ecommerce-search-service
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+asyncpg://ai_ecommerce:ai_ecommerce@postgres:5432/ai_ecommerce
+      QDRANT_URL: http://qdrant:6333
+      QDRANT_COLLECTION: documents
+    depends_on:
+      postgres:
+        condition: service_healthy
+      qdrant:
+        condition: service_healthy
+    networks:
+      - app-net
+      - data-net
+    expose:
+      - "8007"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8007/health')"]
+      <<: *python-healthcheck
+    logging: *default-logging
+
+  ai-service:
+    build:
+      context: ./services/ai/ai-service
+      dockerfile: Dockerfile
+    image: ai-ecommerce/ai-service:latest
+    container_name: ai-ecommerce-ai-service
+    restart: unless-stopped
+    environment:
+      OPENAI_API_URL: https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID:-2e8bf538974bff9ac72f955bd4431576}/ai
+      OPENAI_API_KEY: ${CLOUDFLARE_API_TOKEN:-cfut_RDOuNEbnCnUKAVF4k6mCMSBTh3kyjR8CMvEQZzfr8fcd92ee}
+      QDRANT_URL: http://qdrant:6333
+      QDRANT_COLLECTION: ai_documents
+      NEO4J_URI: bolt://neo4j:7687
+      NEO4J_USER: neo4j
+      NEO4J_PASSWORD: neo4j12345
+      REDIS_URL: redis://redis:6379/2
+      EMBEDDING_MODEL: "@cf/baai/bge-small-en-v1.5"
+      COMPLETION_MODEL: "@cf/meta/llama-3.1-8b-instruct"
+    depends_on:
+      neo4j:
+        condition: service_healthy
+      qdrant:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      app-net:
+        aliases:
+          - chat-service
+      data-net: {}
+      edge-net: {}
+    expose:
+      - "8010"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8010/health')"]
+      <<: *python-healthcheck
+    logging: *default-logging
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    image: ai-ecommerce/frontend:latest
+    container_name: ai-ecommerce-frontend
+    restart: unless-stopped
+    networks:
+      - app-net
+      - edge-net
+    logging: *default-logging
+
+  # ───────────────────────────────────────────────────────────────
+  #  EDGE – API Gateway (Nginx reverse proxy)
+  # ───────────────────────────────────────────────────────────────
+
+  gateway:
+    build:
+      context: ./services/gateway
+      dockerfile: Dockerfile
+    image: ai-ecommerce-gateway:latest
+    container_name: ai-ecommerce-gateway
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    volumes:
+      - ./infra/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - nginx_logs:/var/log/nginx
+    depends_on:
+      user-service:
+        condition: service_healthy
+      product-service:
+        condition: service_healthy
+      cart-service:
+        condition: service_healthy
+      order-service:
+        condition: service_healthy
+      payment-service:
+        condition: service_healthy
+      shipping-service:
+        condition: service_healthy
+      review-service:
+        condition: service_healthy
+      search-service:
+        condition: service_healthy
+      ai-service:
+        condition: service_healthy
+    networks:
+      - edge-net
+      - app-net
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+    logging: *default-logging

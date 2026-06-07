@@ -1,0 +1,50 @@
+@startuml
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam componentStyle rectangle
+title AI E-Commerce Platform - C4 Model Overview
+
+actor Customer as CUST
+actor Administrator as ADMIN
+actor Operator as OPS
+actor AIEngineer as AIENG
+
+rectangle "AI E-Commerce Platform" as SYSTEM {
+  package "L1 System Context" {
+    [AI Commerce System] as SYS
+  }
+
+  package "L2 Containers" {
+    [React Frontend] as FE
+    [Nginx Gateway] as GW
+    [Spring Boot Commerce Services] as SVC
+    [FastAPI AI Service] as AIS
+    [PostgreSQL / Redis / RabbitMQ / Neo4j / Qdrant] as DATA
+  }
+
+  package "L3 Components" {
+    [Gateway Filters] as GWC
+    [Commerce Use Cases] as COM
+    [AI Orchestrator] as AIC
+  }
+}
+
+CUST --> SYS : browse, buy, chat
+ADMIN --> SYS : manage catalog, orders, content
+OPS --> SYS : deploy, monitor, operate
+AIENG --> SYS : tune prompts, embeddings, models
+
+SYS --> FE
+FE --> GW
+GW --> SVC
+GW --> AIS
+SVC --> DATA
+AIS --> DATA
+
+note right of SYSTEM
+The C4 model is represented by dedicated Level 1 to Level 3 diagrams
+in the same architecture folder.
+end note
+
+@enduml

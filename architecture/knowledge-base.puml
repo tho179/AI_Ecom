@@ -1,0 +1,79 @@
+@startuml
+left to right direction
+skinparam shadowing false
+skinparam componentStyle rectangle
+
+package "Source Data" {
+  [Product Metadata] as PM
+  [Product Description] as PD
+  [Technical Specification] as TS
+  [FAQ] as FAQ
+  [Return Policy] as RP
+  [Shipping Policy] as SP
+  [Warranty Policy] as WP
+  [Promotion Policy] as PP
+  [Brand Information] as BI
+}
+
+package "Knowledge Base Pipeline" {
+  [Ingest] as ING
+  [Normalize] as NOR
+  [Chunk] as CHK
+  [Embed] as EMB
+  [Index] as IDX
+  [Update] as UPD
+}
+
+package "Storage" {
+  database "kb/raw" as RAW
+  database "kb/staging" as STG
+  database "kb/chunks" as CHUNKS
+  database "kb/embeddings" as EMD
+  database "kb/index" as IND
+  database "kb/archive" as ARC
+  database "kb/quarantine" as QUA
+  database "PostgreSQL Registry" as PG
+  database "Neo4j Links" as NEO
+  database "Qdrant" as QD
+}
+
+PM --> ING
+PD --> ING
+TS --> ING
+FAQ --> ING
+RP --> ING
+SP --> ING
+WP --> ING
+PP --> ING
+BI --> ING
+
+ING --> RAW
+RAW --> NOR
+NOR --> STG
+STG --> CHK
+CHK --> CHUNKS
+CHK --> EMB
+EMB --> EMD
+CHK --> IDX
+IDX --> IND
+UPD --> ARC
+RAW --> QUA
+STG --> QUA
+CHK --> QUA
+
+STG --> PG
+CHUNKS --> PG
+EMD --> QD
+IND --> QD
+CHUNKS --> NEO
+PG --> NEO
+
+note bottom of QD
+Dense vectors for semantic retrieval
+end note
+
+note bottom of NEO
+Relationship links for GraphRAG and personalization
+end note
+
+@enduml

@@ -1,0 +1,53 @@
+@startuml
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+title AI E-Commerce Platform - CI/CD Architecture
+
+actor Developer as DEV
+
+rectangle "Source Control" as SCMBOX {
+  [Git Repository] as SCM
+}
+
+rectangle "CI Pipeline" as CIP {
+  [Lint and Static Analysis] as LINT
+  [Unit and Integration Tests] as TEST
+  [Security Scan] as SCA
+  [Docker Build] as BUILD
+  [Artifact Publish] as PUBLISH
+}
+
+rectangle "Deployment" as DEP {
+  [Docker Registry] as REG
+  [Docker Host / Compose] as HOST
+  [Health Check] as HEALTH
+}
+
+rectangle "Post-Deploy Observability" as OBS {
+  [Prometheus] as PROM
+  [Grafana] as GRAF
+}
+
+DEV --> SCM : push / pull request
+SCM --> LINT
+LINT --> TEST
+TEST --> SCA
+SCA --> BUILD
+BUILD --> PUBLISH
+PUBLISH --> REG
+REG --> HOST : pull images
+HOST --> HEALTH : smoke tests
+HEALTH --> PROM : emit service metrics
+PROM --> GRAF : dashboards
+
+note bottom of CIP
+Pipeline produces images for frontend, gateway, Spring Boot services,
+FastAPI AI service, and supporting data containers.
+end note
+
+note bottom of DEP
+Compose deploys the edge, application, and data planes with network isolation.
+end note
+
+@enduml

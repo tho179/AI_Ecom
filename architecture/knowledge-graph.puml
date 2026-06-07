@@ -1,0 +1,117 @@
+@startuml
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+package "Identity & Commerce" {
+  class User
+  class Product
+  class Category
+  class Brand
+  class Seller
+  class Feature
+  class Technology
+  class Review
+  class Promotion
+  class Shipment
+  class Intent
+  class SearchKeyword
+  class Order
+  class Cart
+  class Session
+  class Device
+  class Location
+  class PricePoint
+  class Inventory
+  class Warehouse
+  class Collection
+  class Attribute
+  class Specification
+  class ImageAsset
+  class VideoAsset
+  class SubscriptionTier
+  class LoyaltyProgram
+  class Campaign
+  class QueryLog
+  class Embedding
+  class Recommendation
+  class ContentTopic
+  class EntityMention
+  class FAQ
+  class Answer
+  class ReviewAspect
+  class IntentSignal
+}
+
+User --> Session : HAS_SESSION
+Session --> Device : USES_DEVICE
+User --> Location : LOCATED_IN
+User --> SearchKeyword : SEARCHED
+User --> Intent : EXPRESSES_INTENT
+User --> Cart : OWNS
+User --> Order : PLACED
+User --> Review : AUTHORED
+User --> Product : PURCHASED / VIEWED / CLICKED
+
+Product --> Category : BELONGS_TO_CATEGORY
+Product --> Brand : BELONGS_TO_BRAND
+Product --> Seller : SOLD_BY
+Product --> Feature : HAS_FEATURE
+Product --> Technology : USES_TECHNOLOGY
+Product --> Attribute : HAS_ATTRIBUTE
+Product --> Specification : HAS_SPECIFICATION
+Product --> ImageAsset : HAS_IMAGE
+Product --> VideoAsset : HAS_VIDEO
+Product --> PricePoint : PRICED_AT
+Product --> Inventory : HAS_INVENTORY
+Product --> Promotion : PROMOTED_BY
+Product --> Campaign : PARTICIPATES_IN
+Product --> Embedding : HAS_EMBEDDING
+Product --> Product : SIMILAR_TO / RELATED_TO / CO_PURCHASED_WITH / VIEWED_WITH
+
+Category --> Category : PARENT_OF
+Brand --> Product : HAS_PRODUCT
+Seller --> Product : LISTED_BY
+Warehouse --> Inventory : STORES
+Shipment --> Warehouse : FULFILLED_BY
+Cart --> Product : CONTAINS
+Order --> Product : ORDER_LINE_OF
+Order --> Shipment : SHIPS_TO
+Review --> Product : REVIEW_ABOUT
+Review --> Brand : REVIEW_OF_BRAND
+Review --> Category : REVIEW_OF_CATEGORY
+Review --> ReviewAspect : HAS_ASPECT
+Review --> ContentTopic : CONTAINS_TOPIC
+Review --> EntityMention : MENTIONS_ENTITY
+Review --> Embedding : HAS_EMBEDDING
+SearchKeyword --> Intent : TRIGGERS_INTENT
+SearchKeyword --> Product : MAPS_TO_PRODUCT
+SearchKeyword --> Category : MAPS_TO_CATEGORY
+SearchKeyword --> Brand : MAPS_TO_BRAND
+SearchKeyword --> QueryLog : LEADS_TO
+QueryLog --> Product : SEARCH_RESULT
+Recommendation --> Product : RECOMMENDS
+Recommendation --> User : RECOMMENDED_FOR
+Recommendation --> QueryLog : GENERATED_FROM
+Recommendation --> Session : BASED_ON_SESSION
+Recommendation --> Intent : BASED_ON_INTENT
+Embedding --> Product : DERIVED_FROM_PRODUCT
+Embedding --> Review : DERIVED_FROM_REVIEW
+Embedding --> User : DERIVED_FROM_USER
+Embedding --> Session : DERIVED_FROM_SESSION
+FAQ --> Answer : ANSWERS
+ContentTopic --> Answer : SUPPORTS_ANSWER
+Answer --> Product : GROUNDED_IN
+Answer --> Review : GROUNDED_IN_REVIEW
+Answer --> ContentTopic : GROUNDED_IN_TOPIC
+Intent --> SearchKeyword : EXPRESSED_IN
+IntentSignal --> Intent : REFLECTS
+Campaign --> Promotion : HAS_PROMOTION
+LoyaltyProgram --> SubscriptionTier : HAS_TIER
+
+note bottom of User
+Graph schema supports:
+Recommendation, GraphRAG, Personalization
+end note
+
+@enduml

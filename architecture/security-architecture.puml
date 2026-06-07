@@ -1,0 +1,70 @@
+@startuml
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+title AI E-Commerce Platform - Security Architecture
+
+actor Customer as CUST
+actor Operator as OPS
+
+rectangle "Public Zone" as PZ {
+  [TLS / HTTPS] as TLS
+  [Nginx Gateway] as GW
+}
+
+rectangle "Application Zone" as AZ {
+  [JWT Authentication] as JWT
+  [RBAC / Authorization] as RBAC
+  [Rate Limiting] as RL
+  [Spring Boot Services] as SVC
+  [FastAPI AI Service] as AIS
+}
+
+rectangle "Data Zone" as DZ {
+  database "PostgreSQL" as PG
+  database "Redis" as REDIS
+  queue "RabbitMQ" as MQ
+  database "Neo4j" as NEO
+  database "Qdrant" as QD
+}
+
+rectangle "Secrets & Audit" as SA {
+  [Environment Secrets] as SECRET
+  [Access Logs] as LOG
+  [Audit Events] as AUDIT
+}
+
+CUST --> TLS
+TLS --> GW : encrypted transport
+GW --> JWT : auth_request
+GW --> RL : throttling / abuse control
+JWT --> RBAC : user roles and scopes
+RBAC --> SVC : authorized REST calls
+RBAC --> AIS : authorized AI calls
+
+SVC --> PG
+SVC --> REDIS
+SVC --> MQ
+AIS --> NEO
+AIS --> QD
+AIS --> REDIS
+AIS --> MQ
+
+GW --> LOG : structured request logs
+SVC --> AUDIT : domain events
+AIS --> AUDIT : chat / retrieval audit trail
+SECRET --> GW
+SECRET --> SVC
+SECRET --> AIS
+
+note bottom of GW
+Gateway enforces TLS termination, JWT validation, header sanitation,
+IP rate limits, and request correlation.
+end note
+
+note bottom of DZ
+All persistence and messaging services run on an internal network,
+with least-privilege access and encrypted credentials.
+end note
+
+@enduml

@@ -1,0 +1,53 @@
+@startuml
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+title AI E-Commerce Platform - Monitoring Architecture
+
+package "Instrumented Services" {
+  [Nginx Gateway] as GW
+  [Spring Boot Services] as SVC
+  [FastAPI AI Service] as AIS
+}
+
+package "Metrics Collectors" {
+  [Spring Actuator /actuator/prometheus] as ACT
+  [FastAPI /metrics] as FMET
+  [Nginx Metrics / Logs] as NGINX
+}
+
+package "Metrics Backend" {
+  [Prometheus] as PROM
+  [Alert Rules] as ALERTS
+  [Grafana] as GRAF
+}
+
+package "Dashboards" {
+  [Service Health Dashboard] as DASH1
+  [Latency / Throughput Dashboard] as DASH2
+  [AI Retrieval Quality Dashboard] as DASH3
+}
+
+GW --> NGINX
+SVC --> ACT
+AIS --> FMET
+
+NGINX --> PROM : scrape / ingest
+ACT --> PROM : scrape /metrics
+FMET --> PROM : scrape /metrics
+
+PROM --> ALERTS : evaluate rules
+PROM --> GRAF : datasource
+GRAF --> DASH1
+GRAF --> DASH2
+GRAF --> DASH3
+
+note right of PROM
+Prometheus stores time-series metrics and evaluates alert rules.
+end note
+
+note right of GRAF
+Grafana visualizes infrastructure, service, and AI dashboards.
+end note
+
+@enduml

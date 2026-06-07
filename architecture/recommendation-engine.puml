@@ -1,0 +1,90 @@
+@startuml
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam componentStyle rectangle
+
+package "Data Sources" {
+  [RetailRocket] as RR
+  [Amazon Reviews] as AR
+}
+
+package "Data Pipeline" {
+  [Ingestion] as ING
+  [Cleaning & Normalization] as CLEAN
+  [Feature Engineering] as FE
+  [Graph Builder] as GB
+  [Embedding Builder] as EB
+}
+
+package "Training Pipeline" {
+  [Collaborative Filtering] as CF
+  [Content Based] as CB
+  [Node2Vec] as N2V
+  [GraphSAGE] as GS
+  [LightGCN] as LGCN
+  [Evaluation & Selection] as EVAL
+  [Model Registry] as REG
+}
+
+package "Serving Pipeline" {
+  [Candidate Generator] as CG
+  [Ranking Service] as RS
+  [Business Rule Re-ranker] as BR
+  [Recommendation API] as API
+}
+
+package "Storage" {
+  database "Data Lake" as DL
+  database "PostgreSQL" as PG
+  database "Neo4j" as NEO
+  database "Qdrant" as QD
+}
+
+RR --> ING
+AR --> ING
+ING --> DL
+DL --> CLEAN
+CLEAN --> FE
+FE --> GB
+FE --> EB
+GB --> NEO
+EB --> QD
+FE --> PG
+
+FE --> CF
+FE --> CB
+NEO --> N2V
+NEO --> GS
+NEO --> LGCN
+PG --> CF
+PG --> CB
+QD --> CB
+QD --> CG
+
+CF --> EVAL
+CB --> EVAL
+N2V --> EVAL
+GS --> EVAL
+LGCN --> EVAL
+EVAL --> REG
+REG --> API
+
+API --> CG
+CG --> RS
+RS --> BR
+BR --> API
+
+note bottom of LGCN
+Primary ranking model when metrics win
+end note
+
+note bottom of GS
+Inductive model for cold-start and new items
+end note
+
+note bottom of CB
+Fallback for sparse users and cold-start items
+end note
+
+@enduml

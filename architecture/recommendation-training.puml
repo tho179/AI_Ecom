@@ -1,0 +1,88 @@
+@startuml
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam componentStyle rectangle
+
+package "Data Sources" {
+  [RetailRocket] as RR
+  [Amazon Reviews] as AR
+}
+
+package "Offline Feature Pipeline" {
+  [Ingestion] as ING
+  [Cleaning] as CLEAN
+  [Normalization] as NORM
+  [Feature Engineering] as FE
+  [Graph Builder] as GB
+  [Train/Test Split] as SPLIT
+  [Negative Sampling] as NEG
+}
+
+package "Model Training" {
+  [Collaborative Filtering Trainer] as CF
+  [Content Based Trainer] as CB
+  [Node2Vec Trainer] as N2V
+  [GraphSAGE Trainer] as GS
+  [LightGCN Trainer] as LGCN
+  [Evaluation] as EVAL
+  [Model Selection] as SEL
+  [Model Registry] as REG
+}
+
+package "Storage" {
+  database "Data Lake" as DL
+  database "PostgreSQL" as PG
+  database "Neo4j" as NEO
+  database "Qdrant" as QD
+}
+
+RR --> ING
+AR --> ING
+ING --> DL
+DL --> CLEAN
+CLEAN --> NORM
+NORM --> FE
+FE --> GB
+FE --> SPLIT
+SPLIT --> NEG
+
+FE --> PG
+GB --> NEO
+FE --> QD
+
+SPLIT --> CF
+SPLIT --> CB
+SPLIT --> N2V
+SPLIT --> GS
+SPLIT --> LGCN
+NEG --> CF
+NEG --> CB
+NEG --> LGCN
+NEO --> N2V
+NEO --> GS
+NEO --> LGCN
+QD --> CB
+PG --> CF
+PG --> CB
+PG --> EVAL
+QD --> EVAL
+NEO --> EVAL
+
+CF --> EVAL
+CB --> EVAL
+N2V --> EVAL
+GS --> EVAL
+LGCN --> EVAL
+EVAL --> SEL
+SEL --> REG
+
+note bottom of LGCN
+Primary model candidate for top-N ranking
+end note
+
+note bottom of GS
+Best for inductive / cold-start cases
+end note
+
+@enduml

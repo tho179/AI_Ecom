@@ -1,0 +1,61 @@
+@startuml
+autonumber
+title AI E-Commerce Platform - Browse, Cart, and Checkout Sequence
+
+actor Customer as CUST
+participant "React Frontend" as FE
+participant "Nginx Gateway" as GW
+participant "Product Service" as PS
+participant "AI Service" as AIS
+participant "Cart Service" as CS
+participant "Order Service" as OS
+participant "Payment Service" as PMS
+participant "Shipping Service" as SHS
+database "PostgreSQL" as PG
+database "Redis" as REDIS
+queue "RabbitMQ" as MQ
+database "Qdrant" as QD
+database "Neo4j" as NEO
+
+CUST -> FE : open product page
+FE -> GW : GET /api/products/{id}
+GW -> PS : forward request
+PS -> PG : load product detail
+PS -> GW : product detail
+GW -> FE : render product detail
+
+FE -> GW : GET /api/chat/recommendations?itemId={id}
+GW -> AIS : forward chat/recommendation request
+AIS -> QD : vector similarity lookup
+AIS -> NEO : graph context expansion
+AIS -> REDIS : fetch session memory
+AIS -> GW : recommendations and explanation
+GW -> FE : personalized recommendations
+
+CUST -> FE : add item to cart
+FE -> GW : POST /api/cart/items
+GW -> CS : forward cart update
+CS -> REDIS : persist cart state
+CS -> GW : cart updated
+GW -> FE : cart confirmation
+
+CUST -> FE : checkout
+FE -> GW : POST /api/orders
+GW -> OS : create order
+OS -> PG : save order
+OS -> MQ : publish OrderCreated
+MQ -> PMS : consume payment request
+PMS -> PG : store payment record
+PMS -> MQ : publish PaymentCaptured
+MQ -> SHS : consume shipping request
+SHS -> PG : create shipment
+SHS -> MQ : publish ShipmentCreated
+OS -> GW : order confirmed
+GW -> FE : show order success
+
+note right of AIS
+The AI service can blend vector search, knowledge graph lookup,
+and session-aware retrieval before returning ranked suggestions.
+end note
+
+@enduml

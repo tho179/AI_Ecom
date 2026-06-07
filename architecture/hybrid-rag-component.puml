@@ -1,0 +1,60 @@
+@startuml
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam componentStyle rectangle
+
+package "Client" {
+  [Web / Mobile / Chat UI] as UI
+}
+
+package "Hybrid RAG Service" {
+  [Hybrid RAG API] as API
+  [Intent Detector] as ID
+  [Entity Extractor] as EX
+  [BGE Embedder] as BE
+  [Qdrant Retriever] as QD
+  [Chunk Reranker] as RR
+  [Context Fusion] as CF
+  [Prompt Builder] as PB
+  [Response Generator] as RG
+}
+
+package "External AI" {
+  [Llama 3] as L3
+}
+
+package "Knowledge Stores" {
+  database "Qdrant Collections" as QDB
+  database "PostgreSQL Metadata" as PG
+  database "Neo4j Knowledge Graph" as NEO
+}
+
+UI --> API
+API --> ID
+API --> EX
+API --> BE
+API --> QD
+API --> RR
+API --> CF
+API --> PB
+API --> RG
+RG --> L3
+
+BE --> QD
+QD --> QDB
+RR --> QDB
+CF --> PG
+CF --> NEO
+PB --> PG
+PB --> NEO
+
+note bottom of BE
+Embedding model: BAAI/bge-large-en-v1.5
+end note
+
+note bottom of L3
+Final response generation and grounded synthesis
+end note
+
+@enduml

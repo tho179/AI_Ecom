@@ -1,0 +1,1042 @@
+@startuml
+skinparam packageStyle rectangle
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+left to right direction
+
+package "User Service" {
+  class UserAccount {
+    +userId: UUID
+    +email: EmailAddress
+    +passwordHash: String
+    +status: AccountStatus
+    +createdAt: Instant
+  }
+  class UserProfile {
+    +profileId: UUID
+    +userId: UUID
+    +fullName: String
+    +avatarUrl: String
+    +dateOfBirth: LocalDate
+  }
+  class UserAddress {
+    +addressId: UUID
+    +userId: UUID
+    +recipientName: String
+    +city: String
+    +postalCode: String
+  }
+  class UserPreference {
+    +preferenceId: UUID
+    +userId: UUID
+    +preferredLanguage: String
+    +preferredCurrency: String
+    +marketingOptIn: Boolean
+  }
+  class Role {
+    +roleId: UUID
+    +name: String
+    +description: String
+  }
+  class Permission {
+    +permissionId: UUID
+    +code: String
+    +description: String
+  }
+  class SessionToken {
+    +tokenId: UUID
+    +userId: UUID
+    +tokenValue: String
+    +expiresAt: Instant
+  }
+  class AuthCredential {
+    +credentialId: UUID
+    +userId: UUID
+    +provider: String
+    +externalSubjectId: String
+  }
+  class PasswordResetRequest {
+    +requestId: UUID
+    +userId: UUID
+    +resetToken: String
+    +expiresAt: Instant
+  }
+  class UserActivityLog {
+    +logId: UUID
+    +userId: UUID
+    +actionType: String
+    +actionAt: Instant
+  }
+  class UserAccountRepository <<repository>>
+  class UserProfileRepository <<repository>>
+  class UserAddressRepository <<repository>>
+  class UserPreferenceRepository <<repository>>
+  class RoleRepository <<repository>>
+  class PermissionRepository <<repository>>
+  class SessionTokenRepository <<repository>>
+  class AuthCredentialRepository <<repository>>
+  class PasswordResetRepository <<repository>>
+  class UserActivityLogRepository <<repository>>
+  class UserRegistered <<domain event>>
+  class UserStatusChanged <<domain event>>
+  class UserProfileUpdated <<domain event>>
+  class UserAddressAdded <<domain event>>
+  class UserAddressUpdated <<domain event>>
+  class UserPreferenceChanged <<domain event>>
+  class RoleAssigned <<domain event>>
+  class RoleRevoked <<domain event>>
+  class PermissionDefined <<domain event>>
+  class SessionCreated <<domain event>>
+  class SessionRevoked <<domain event>>
+  class AuthLinked <<domain event>>
+  class PasswordResetRequested <<domain event>>
+  class PasswordResetCompleted <<domain event>>
+  class UserActivityLogged <<domain event>>
+
+  UserAccount "1" *-- "1" UserProfile
+  UserAccount "1" *-- "*" UserAddress
+  UserAccount "1" *-- "*" UserPreference
+  UserAccount "1" *-- "*" SessionToken
+  UserAccount "1" *-- "*" AuthCredential
+  UserAccount "1" *-- "*" PasswordResetRequest
+  UserAccount "1" *-- "*" UserActivityLog
+  UserAccount ..> UserRegistered
+  UserAccount ..> UserStatusChanged
+}
+
+package "Product Service" {
+  class Product {
+    +productId: UUID
+    +sku: SKU
+    +name: String
+    +status: ProductStatus
+    +basePrice: Money
+  }
+  class Category {
+    +categoryId: UUID
+    +name: String
+    +slug: String
+    +parentCategoryId: UUID?
+  }
+  class Brand {
+    +brandId: UUID
+    +name: String
+    +logoUrl: String
+    +active: Boolean
+  }
+  class ProductVariant {
+    +variantId: UUID
+    +productId: UUID
+    +variantSku: SKU
+    +color: String
+    +size: String
+  }
+  class ProductAttribute {
+    +attributeId: UUID
+    +productId: UUID
+    +key: String
+    +value: String
+    +valueType: String
+  }
+  class InventoryItem {
+    +inventoryItemId: UUID
+    +productId: UUID
+    +warehouseId: UUID
+    +availableQty: Int
+    +reservedQty: Int
+  }
+  class PriceHistory {
+    +priceHistoryId: UUID
+    +productId: UUID
+    +oldPrice: Money
+    +newPrice: Money
+    +changedAt: Instant
+  }
+  class ProductImage {
+    +imageId: UUID
+    +productId: UUID
+    +url: String
+    +altText: String
+    +sortOrder: Int
+  }
+  class ProductTag {
+    +tagId: UUID
+    +productId: UUID
+    +tagName: String
+    +source: String
+  }
+  class SpecificationSheet {
+    +specId: UUID
+    +productId: UUID
+    +content: Text
+    +version: Int
+  }
+  class ProductRepository <<repository>>
+  class CategoryRepository <<repository>>
+  class BrandRepository <<repository>>
+  class ProductVariantRepository <<repository>>
+  class ProductAttributeRepository <<repository>>
+  class InventoryItemRepository <<repository>>
+  class PriceHistoryRepository <<repository>>
+  class ProductImageRepository <<repository>>
+  class ProductTagRepository <<repository>>
+  class SpecificationSheetRepository <<repository>>
+  class ProductCreated <<domain event>>
+  class ProductUpdated <<domain event>>
+  class PriceChanged <<domain event>>
+  class CategoryCreated <<domain event>>
+  class CategoryUpdated <<domain event>>
+  class BrandCreated <<domain event>>
+  class BrandUpdated <<domain event>>
+  class ProductVariantCreated <<domain event>>
+  class ProductVariantUpdated <<domain event>>
+  class ProductAttributeChanged <<domain event>>
+  class InventoryAdjusted <<domain event>>
+  class ProductImageAdded <<domain event>>
+  class ProductImageRemoved <<domain event>>
+  class ProductTagAdded <<domain event>>
+  class ProductTagRemoved <<domain event>>
+  class SpecificationPublished <<domain event>>
+
+  Product "1" *-- "*" ProductVariant
+  Product "1" *-- "*" ProductAttribute
+  Product "1" *-- "*" InventoryItem
+  Product "1" *-- "*" PriceHistory
+  Product "1" *-- "*" ProductImage
+  Product "1" *-- "*" ProductTag
+  Product "1" *-- "1" SpecificationSheet
+  Category "1" *-- "*" Category
+  Brand "1" --> "*" Product
+  Product ..> ProductCreated
+  Product ..> ProductUpdated
+  Product ..> PriceChanged
+}
+
+package "Cart Service" {
+  class Cart {
+    +cartId: UUID
+    +userId: UUID
+    +status: CartStatus
+    +currency: CurrencyCode
+    +updatedAt: Instant
+  }
+  class CartItem {
+    +cartItemId: UUID
+    +cartId: UUID
+    +productId: UUID
+    +variantId: UUID?
+    +quantity: Int
+  }
+  class CartCoupon {
+    +cartCouponId: UUID
+    +cartId: UUID
+    +couponCode: String
+    +discountAmount: Money
+  }
+  class CartPricingSnapshot {
+    +snapshotId: UUID
+    +cartId: UUID
+    +subtotal: Money
+    +tax: Money
+    +total: Money
+  }
+  class SavedCart {
+    +savedCartId: UUID
+    +userId: UUID
+    +name: String
+    +savedAt: Instant
+  }
+  class CartNote {
+    +noteId: UUID
+    +cartId: UUID
+    +content: String
+    +createdAt: Instant
+  }
+  class CartValidationResult {
+    +resultId: UUID
+    +cartId: UUID
+    +valid: Boolean
+    +message: String
+  }
+  class CartPromotion {
+    +promotionId: UUID
+    +cartId: UUID
+    +campaignCode: String
+    +benefitText: String
+  }
+  class AbandonedCart {
+    +abandonedCartId: UUID
+    +cartId: UUID
+    +abandonedAt: Instant
+    +reminderSent: Boolean
+  }
+  class CartAuditTrail {
+    +auditId: UUID
+    +cartId: UUID
+    +action: String
+    +actorId: UUID
+    +actionAt: Instant
+  }
+  class CartRepository <<repository>>
+  class CartItemRepository <<repository>>
+  class CartCouponRepository <<repository>>
+  class CartPricingSnapshotRepository <<repository>>
+  class SavedCartRepository <<repository>>
+  class CartNoteRepository <<repository>>
+  class CartValidationRepository <<repository>>
+  class CartPromotionRepository <<repository>>
+  class AbandonedCartRepository <<repository>>
+  class CartAuditTrailRepository <<repository>>
+  class CartCreated <<domain event>>
+  class CartCheckedOut <<domain event>>
+  class CartItemAdded <<domain event>>
+  class CartItemUpdated <<domain event>>
+  class CartItemRemoved <<domain event>>
+  class CartCouponApplied <<domain event>>
+  class CartCouponRemoved <<domain event>>
+  class CartPriced <<domain event>>
+  class CartSaved <<domain event>>
+  class CartNoteAdded <<domain event>>
+  class CartValidated <<domain event>>
+  class CartPromotionApplied <<domain event>>
+  class CartAbandoned <<domain event>>
+  class CartAudited <<domain event>>
+
+  Cart "1" *-- "*" CartItem
+  Cart "1" *-- "*" CartCoupon
+  Cart "1" *-- "1" CartPricingSnapshot
+  Cart "1" *-- "*" CartNote
+  Cart "1" *-- "*" CartValidationResult
+  Cart "1" *-- "*" CartPromotion
+  Cart "1" *-- "0..1" AbandonedCart
+  Cart "1" *-- "*" CartAuditTrail
+  Cart ..> CartCreated
+  Cart ..> CartCheckedOut
+}
+
+package "Order Service" {
+  class Order {
+    +orderId: UUID
+    +orderNumber: String
+    +userId: UUID
+    +status: OrderStatus
+    +placedAt: Instant
+  }
+  class OrderLine {
+    +orderLineId: UUID
+    +orderId: UUID
+    +productId: UUID
+    +quantity: Int
+    +unitPrice: Money
+  }
+  class OrderAddress {
+    +orderAddressId: UUID
+    +orderId: UUID
+    +recipientName: String
+    +city: String
+    +postalCode: String
+  }
+  class OrderPaymentRef {
+    +orderPaymentRefId: UUID
+    +orderId: UUID
+    +paymentId: UUID
+    +paymentStatus: String
+  }
+  class OrderShipmentRef {
+    +orderShipmentRefId: UUID
+    +orderId: UUID
+    +shipmentId: UUID
+    +shipmentStatus: String
+  }
+  class OrderStatusHistory {
+    +historyId: UUID
+    +orderId: UUID
+    +fromStatus: OrderStatus
+    +toStatus: OrderStatus
+    +changedAt: Instant
+  }
+  class ReturnRequest {
+    +returnRequestId: UUID
+    +orderId: UUID
+    +reason: String
+    +status: ReturnStatus
+    +createdAt: Instant
+  }
+  class CancellationRequest {
+    +cancellationRequestId: UUID
+    +orderId: UUID
+    +reason: String
+    +createdAt: Instant
+  }
+  class OrderNote {
+    +noteId: UUID
+    +orderId: UUID
+    +content: String
+    +createdAt: Instant
+  }
+  class OrderAuditTrail {
+    +auditId: UUID
+    +orderId: UUID
+    +action: String
+    +actorId: UUID
+    +actionAt: Instant
+  }
+  class OrderRepository <<repository>>
+  class OrderLineRepository <<repository>>
+  class OrderAddressRepository <<repository>>
+  class OrderPaymentRefRepository <<repository>>
+  class OrderShipmentRefRepository <<repository>>
+  class OrderStatusHistoryRepository <<repository>>
+  class ReturnRequestRepository <<repository>>
+  class CancellationRequestRepository <<repository>>
+  class OrderNoteRepository <<repository>>
+  class OrderAuditTrailRepository <<repository>>
+  class OrderCreated <<domain event>>
+  class OrderConfirmed <<domain event>>
+  class OrderCancelled <<domain event>>
+  class OrderCompleted <<domain event>>
+  class OrderLineAdded <<domain event>>
+  class OrderAddressCaptured <<domain event>>
+  class OrderPaymentLinked <<domain event>>
+  class OrderShipmentLinked <<domain event>>
+  class OrderStatusChanged <<domain event>>
+  class ReturnRequested <<domain event>>
+  class ReturnApproved <<domain event>>
+  class ReturnRejected <<domain event>>
+  class OrderCancellationRequested <<domain event>>
+  class OrderNoteAdded <<domain event>>
+  class OrderAudited <<domain event>>
+
+  Order "1" *-- "*" OrderLine
+  Order "1" *-- "1" OrderAddress
+  Order "1" *-- "*" OrderPaymentRef
+  Order "1" *-- "*" OrderShipmentRef
+  Order "1" *-- "*" OrderStatusHistory
+  Order "1" *-- "*" ReturnRequest
+  Order "1" *-- "*" CancellationRequest
+  Order "1" *-- "*" OrderNote
+  Order "1" *-- "*" OrderAuditTrail
+  Order ..> OrderCreated
+  Order ..> OrderConfirmed
+  Order ..> OrderCancelled
+  Order ..> OrderCompleted
+}
+
+package "Payment Service" {
+  class PaymentIntent {
+    +paymentIntentId: UUID
+    +orderId: UUID
+    +amount: Money
+    +status: PaymentIntentStatus
+    +createdAt: Instant
+  }
+  class PaymentTransaction {
+    +transactionId: UUID
+    +paymentIntentId: UUID
+    +providerTxnId: String
+    +txnType: String
+    +amount: Money
+  }
+  class RefundRequest {
+    +refundRequestId: UUID
+    +paymentIntentId: UUID
+    +amount: Money
+    +reason: String
+    +status: RefundStatus
+  }
+  class PaymentMethod {
+    +paymentMethodId: UUID
+    +userId: UUID
+    +type: String
+    +maskedNumber: String
+    +expiryYear: Int
+  }
+  class PaymentProviderConfig {
+    +configId: UUID
+    +providerName: String
+    +apiKeyRef: String
+    +active: Boolean
+  }
+  class PaymentLedgerEntry {
+    +ledgerEntryId: UUID
+    +paymentIntentId: UUID
+    +entryType: String
+    +amount: Money
+    +createdAt: Instant
+  }
+  class PaymentReconciliationRecord {
+    +reconciliationId: UUID
+    +providerRef: String
+    +reconciledAt: Instant
+    +matched: Boolean
+  }
+  class IdempotencyRecord {
+    +idempotencyId: UUID
+    +key: String
+    +requestHash: String
+    +expiresAt: Instant
+  }
+  class ChargebackCase {
+    +chargebackId: UUID
+    +paymentIntentId: UUID
+    +reason: String
+    +status: String
+  }
+  class PaymentAuditTrail {
+    +auditId: UUID
+    +paymentIntentId: UUID
+    +action: String
+    +actorId: UUID
+    +actionAt: Instant
+  }
+  class PaymentIntentRepository <<repository>>
+  class PaymentTransactionRepository <<repository>>
+  class RefundRequestRepository <<repository>>
+  class PaymentMethodRepository <<repository>>
+  class PaymentProviderConfigRepository <<repository>>
+  class PaymentLedgerRepository <<repository>>
+  class PaymentReconciliationRepository <<repository>>
+  class IdempotencyRecordRepository <<repository>>
+  class ChargebackCaseRepository <<repository>>
+  class PaymentAuditTrailRepository <<repository>>
+  class PaymentIntentCreated <<domain event>>
+  class PaymentAuthorized <<domain event>>
+  class PaymentCaptured <<domain event>>
+  class PaymentFailed <<domain event>>
+  class PaymentRefunded <<domain event>>
+  class RefundRequested <<domain event>>
+  class PaymentMethodAdded <<domain event>>
+  class PaymentMethodRemoved <<domain event>>
+  class PaymentProviderActivated <<domain event>>
+  class LedgerEntryRecorded <<domain event>>
+  class PaymentReconciled <<domain event>>
+  class IdempotencyRegistered <<domain event>>
+  class ChargebackOpened <<domain event>>
+  class ChargebackResolved <<domain event>>
+  class PaymentAudited <<domain event>>
+
+  PaymentIntent "1" *-- "*" PaymentTransaction
+  PaymentIntent "1" *-- "*" RefundRequest
+  PaymentIntent "1" *-- "*" PaymentLedgerEntry
+  PaymentIntent "1" *-- "*" PaymentReconciliationRecord
+  PaymentIntent "1" *-- "*" IdempotencyRecord
+  PaymentIntent "1" *-- "*" ChargebackCase
+  PaymentIntent "1" *-- "*" PaymentAuditTrail
+  PaymentIntent ..> PaymentIntentCreated
+  PaymentIntent ..> PaymentAuthorized
+  PaymentIntent ..> PaymentCaptured
+  PaymentIntent ..> PaymentFailed
+  PaymentIntent ..> PaymentRefunded
+}
+
+package "Shipping Service" {
+  class Shipment {
+    +shipmentId: UUID
+    +orderId: UUID
+    +status: ShipmentStatus
+    +carrierCode: String
+    +createdAt: Instant
+  }
+  class Parcel {
+    +parcelId: UUID
+    +shipmentId: UUID
+    +weight: Decimal
+    +length: Decimal
+    +width: Decimal
+  }
+  class TrackingEvent {
+    +trackingEventId: UUID
+    +shipmentId: UUID
+    +trackingNumber: String
+    +eventCode: String
+    +occurredAt: Instant
+  }
+  class ShippingLabel {
+    +labelId: UUID
+    +shipmentId: UUID
+    +labelUrl: String
+    +generatedAt: Instant
+  }
+  class Carrier {
+    +carrierId: UUID
+    +name: String
+    +serviceLevel: String
+    +active: Boolean
+  }
+  class CarrierRate {
+    +rateId: UUID
+    +carrierId: UUID
+    +zone: String
+    +price: Money
+  }
+  class AddressValidationResult {
+    +validationId: UUID
+    +shipmentId: UUID
+    +valid: Boolean
+    +message: String
+  }
+  class DeliveryPromise {
+    +promiseId: UUID
+    +shipmentId: UUID
+    +expectedDate: LocalDate
+    +confidenceScore: Double
+  }
+  class ShipmentRoute {
+    +routeId: UUID
+    +shipmentId: UUID
+    +originHub: String
+    +destinationHub: String
+    +path: String
+  }
+  class ShipmentAuditTrail {
+    +auditId: UUID
+    +shipmentId: UUID
+    +action: String
+    +actorId: UUID
+    +actionAt: Instant
+  }
+  class ShipmentRepository <<repository>>
+  class ParcelRepository <<repository>>
+  class TrackingEventRepository <<repository>>
+  class ShippingLabelRepository <<repository>>
+  class CarrierRepository <<repository>>
+  class CarrierRateRepository <<repository>>
+  class AddressValidationRepository <<repository>>
+  class DeliveryPromiseRepository <<repository>>
+  class ShipmentRouteRepository <<repository>>
+  class ShipmentAuditTrailRepository <<repository>>
+  class ShipmentCreated <<domain event>>
+  class TrackingUpdated <<domain event>>
+  class ShipmentDelivered <<domain event>>
+  class ParcelPacked <<domain event>>
+  class ShippingLabelGenerated <<domain event>>
+  class CarrierActivated <<domain event>>
+  class CarrierRateChanged <<domain event>>
+  class AddressValidated <<domain event>>
+  class DeliveryPromiseUpdated <<domain event>>
+  class ShipmentRouted <<domain event>>
+  class ShipmentAudited <<domain event>>
+
+  Shipment "1" *-- "*" Parcel
+  Shipment "1" *-- "*" TrackingEvent
+  Shipment "1" *-- "1" ShippingLabel
+  Shipment "1" *-- "1" AddressValidationResult
+  Shipment "1" *-- "1" DeliveryPromise
+  Shipment "1" *-- "1" ShipmentRoute
+  Shipment "1" *-- "*" ShipmentAuditTrail
+  Carrier "1" *-- "*" CarrierRate
+  Shipment ..> ShipmentCreated
+  Shipment ..> TrackingUpdated
+  Shipment ..> ShipmentDelivered
+}
+
+package "Review Service" {
+  class Review {
+    +reviewId: UUID
+    +productId: UUID
+    +userId: UUID
+    +rating: Int
+    +title: String
+    +status: ReviewStatus
+  }
+  class ReviewComment {
+    +commentId: UUID
+    +reviewId: UUID
+    +userId: UUID
+    +body: Text
+    +createdAt: Instant
+  }
+  class ReviewVote {
+    +voteId: UUID
+    +reviewId: UUID
+    +userId: UUID
+    +helpful: Boolean
+    +votedAt: Instant
+  }
+  class ReviewModerationAction {
+    +actionId: UUID
+    +reviewId: UUID
+    +moderatorId: UUID
+    +actionType: String
+    +actionAt: Instant
+  }
+  class ReviewImage {
+    +imageId: UUID
+    +reviewId: UUID
+    +url: String
+    +sortOrder: Int
+  }
+  class ReviewReport {
+    +reportId: UUID
+    +reviewId: UUID
+    +reporterId: UUID
+    +reason: String
+    +status: String
+  }
+  class ReviewSummary {
+    +summaryId: UUID
+    +productId: UUID
+    +averageRating: Double
+    +reviewCount: Int
+    +lastUpdated: Instant
+  }
+  class SentimentScore {
+    +scoreId: UUID
+    +reviewId: UUID
+    +score: Double
+    +source: String
+  }
+  class ReviewTag {
+    +tagId: UUID
+    +reviewId: UUID
+    +tagName: String
+  }
+  class ReviewAuditTrail {
+    +auditId: UUID
+    +reviewId: UUID
+    +action: String
+    +actorId: UUID
+    +actionAt: Instant
+  }
+  class ReviewRepository <<repository>>
+  class ReviewCommentRepository <<repository>>
+  class ReviewVoteRepository <<repository>>
+  class ReviewModerationRepository <<repository>>
+  class ReviewImageRepository <<repository>>
+  class ReviewReportRepository <<repository>>
+  class ReviewSummaryRepository <<repository>>
+  class SentimentScoreRepository <<repository>>
+  class ReviewTagRepository <<repository>>
+  class ReviewAuditTrailRepository <<repository>>
+  class ReviewCreated <<domain event>>
+  class ReviewModerated <<domain event>>
+  class ReviewCommentAdded <<domain event>>
+  class ReviewVoted <<domain event>>
+  class ReviewModerationActionTaken <<domain event>>
+  class ReviewImageAdded <<domain event>>
+  class ReviewReported <<domain event>>
+  class ReviewSummaryUpdated <<domain event>>
+  class SentimentAnalyzed <<domain event>>
+  class ReviewTagged <<domain event>>
+  class ReviewAudited <<domain event>>
+
+  Review "1" *-- "*" ReviewComment
+  Review "1" *-- "*" ReviewVote
+  Review "1" *-- "*" ReviewModerationAction
+  Review "1" *-- "*" ReviewImage
+  Review "1" *-- "*" ReviewReport
+  Review "1" *-- "*" SentimentScore
+  Review "1" *-- "*" ReviewTag
+  Review "1" *-- "*" ReviewAuditTrail
+  Review ..> ReviewCreated
+  Review ..> ReviewModerated
+}
+
+package "Search Service" {
+  class SearchIndex {
+    +indexId: UUID
+    +name: String
+    +version: Int
+    +active: Boolean
+  }
+  class SearchDocument {
+    +documentId: UUID
+    +indexId: UUID
+    +entityType: String
+    +entityId: UUID
+    +content: Text
+  }
+  class SearchQuery {
+    +queryId: UUID
+    +userId: UUID?
+    +queryText: String
+    +issuedAt: Instant
+  }
+  class SearchResult {
+    +resultId: UUID
+    +queryId: UUID
+    +documentId: UUID
+    +score: Double
+    +rank: Int
+  }
+  class FacetBucket {
+    +bucketId: UUID
+    +queryId: UUID
+    +facetKey: String
+    +facetValue: String
+    +count: Int
+  }
+  class SuggestionEntry {
+    +suggestionId: UUID
+    +queryPrefix: String
+    +suggestionText: String
+    +popularityScore: Double
+  }
+  class SearchFilter {
+    +filterId: UUID
+    +queryId: UUID
+    +fieldName: String
+    +operator: String
+    +value: String
+  }
+  class SearchSynonym {
+    +synonymId: UUID
+    +term: String
+    +synonymTerm: String
+  }
+  class SearchBoostRule {
+    +boostRuleId: UUID
+    +fieldName: String
+    +weight: Double
+    +active: Boolean
+  }
+  class SearchTelemetry {
+    +telemetryId: UUID
+    +queryId: UUID
+    +clickedDocumentId: UUID?
+    +dwellTimeSec: Int
+  }
+  class SearchIndexRepository <<repository>>
+  class SearchDocumentRepository <<repository>>
+  class SearchQueryRepository <<repository>>
+  class SearchResultRepository <<repository>>
+  class FacetBucketRepository <<repository>>
+  class SuggestionEntryRepository <<repository>>
+  class SearchFilterRepository <<repository>>
+  class SearchSynonymRepository <<repository>>
+  class SearchBoostRuleRepository <<repository>>
+  class SearchTelemetryRepository <<repository>>
+  class SearchIndexCreated <<domain event>>
+  class SearchIndexRebuilt <<domain event>>
+  class DocumentIndexed <<domain event>>
+  class SearchQueryExecuted <<domain event>>
+  class SearchResultReturned <<domain event>>
+  class FacetsCalculated <<domain event>>
+  class SuggestionGenerated <<domain event>>
+  class FilterApplied <<domain event>>
+  class SynonymDefined <<domain event>>
+  class BoostRuleUpdated <<domain event>>
+  class SearchTelemetryCaptured <<domain event>>
+
+  SearchIndex "1" *-- "*" SearchDocument
+  SearchQuery "1" *-- "*" SearchResult
+  SearchQuery "1" *-- "*" FacetBucket
+  SearchQuery "1" *-- "*" SearchFilter
+  SearchQuery "1" *-- "*" SearchTelemetry
+  SearchIndex "1" *-- "*" SearchSynonym
+  SearchIndex "1" *-- "*" SearchBoostRule
+  SearchQuery "1" *-- "*" SuggestionEntry
+  SearchIndex ..> SearchIndexCreated
+  SearchIndex ..> SearchIndexRebuilt
+}
+
+package "AI Service" {
+  class ChatSession {
+    +sessionId: UUID
+    +userId: UUID
+    +status: SessionStatus
+    +startedAt: Instant
+  }
+  class ChatMessage {
+    +messageId: UUID
+    +sessionId: UUID
+    +senderType: String
+    +content: Text
+    +createdAt: Instant
+  }
+  class RetrievalRequest {
+    +requestId: UUID
+    +sessionId: UUID
+    +queryText: String
+    +topK: Int
+    +createdAt: Instant
+  }
+  class RetrievalEvidence {
+    +evidenceId: UUID
+    +requestId: UUID
+    +sourceType: String
+    +sourceId: String
+    +score: Double
+  }
+  class RagAnswer {
+    +answerId: UUID
+    +requestId: UUID
+    +answerText: Text
+    +grounded: Boolean
+    +createdAt: Instant
+  }
+  class RecommendationRequest {
+    +requestId: UUID
+    +userId: UUID
+    +contextType: String
+    +createdAt: Instant
+  }
+  class RecommendationItem {
+    +itemId: UUID
+    +requestId: UUID
+    +productId: UUID
+    +score: Double
+    +reason: String
+  }
+  class GraphNode {
+    +nodeId: UUID
+    +graphType: String
+    +externalKey: String
+    +label: String
+  }
+  class GraphEdge {
+    +edgeId: UUID
+    +fromNodeId: UUID
+    +toNodeId: UUID
+    +relationType: String
+    +weight: Double
+  }
+  class PromptTemplate {
+    +templateId: UUID
+    +name: String
+    +version: Int
+    +templateText: Text
+  }
+  class ChatSessionRepository <<repository>>
+  class ChatMessageRepository <<repository>>
+  class RetrievalRequestRepository <<repository>>
+  class RetrievalEvidenceRepository <<repository>>
+  class RagAnswerRepository <<repository>>
+  class RecommendationRequestRepository <<repository>>
+  class RecommendationItemRepository <<repository>>
+  class GraphNodeRepository <<repository>>
+  class GraphEdgeRepository <<repository>>
+  class PromptTemplateRepository <<repository>>
+  class ChatSessionStarted <<domain event>>
+  class ChatSessionClosed <<domain event>>
+  class ChatMessageSent <<domain event>>
+  class RetrievalRequested <<domain event>>
+  class EvidenceCollected <<domain event>>
+  class AnswerGenerated <<domain event>>
+  class RecommendationRequested <<domain event>>
+  class RecommendationServed <<domain event>>
+  class GraphNodeUpserted <<domain event>>
+  class GraphEdgeUpserted <<domain event>>
+  class PromptTemplatePublished <<domain event>>
+
+  ChatSession "1" *-- "*" ChatMessage
+  ChatSession "1" *-- "*" RetrievalRequest
+  RetrievalRequest "1" *-- "*" RetrievalEvidence
+  RetrievalRequest "1" *-- "1" RagAnswer
+  RecommendationRequest "1" *-- "*" RecommendationItem
+  GraphNode "1" <-- "*" GraphEdge : from/to
+  PromptTemplate ..> RagAnswer
+  ChatSession ..> ChatSessionStarted
+  ChatSession ..> ChatSessionClosed
+}
+
+package "Notification Service" {
+  class Notification {
+    +notificationId: UUID
+    +userId: UUID
+    +channel: NotificationChannel
+    +title: String
+    +status: NotificationStatus
+  }
+  class NotificationTemplate {
+    +templateId: UUID
+    +channel: NotificationChannel
+    +templateKey: String
+    +content: Text
+  }
+  class DeliveryAttempt {
+    +attemptId: UUID
+    +notificationId: UUID
+    +attemptNo: Int
+    +attemptedAt: Instant
+    +status: String
+  }
+  class NotificationPreference {
+    +preferenceId: UUID
+    +userId: UUID
+    +emailEnabled: Boolean
+    +smsEnabled: Boolean
+    +pushEnabled: Boolean
+  }
+  class NotificationRecipient {
+    +recipientId: UUID
+    +notificationId: UUID
+    +recipientAddress: String
+    +recipientType: String
+  }
+  class NotificationChannelConfig {
+    +configId: UUID
+    +channel: NotificationChannel
+    +providerName: String
+    +active: Boolean
+  }
+  class ScheduledNotification {
+    +scheduledId: UUID
+    +notificationId: UUID
+    +scheduledAt: Instant
+    +executed: Boolean
+  }
+  class NotificationBatch {
+    +batchId: UUID
+    +channel: NotificationChannel
+    +totalCount: Int
+    +createdAt: Instant
+  }
+  class NotificationAuditTrail {
+    +auditId: UUID
+    +notificationId: UUID
+    +action: String
+    +actorId: UUID
+    +actionAt: Instant
+  }
+  class NotificationDeadLetter {
+    +deadLetterId: UUID
+    +notificationId: UUID
+    +reason: String
+    +failedAt: Instant
+  }
+  class NotificationRepository <<repository>>
+  class NotificationTemplateRepository <<repository>>
+  class DeliveryAttemptRepository <<repository>>
+  class NotificationPreferenceRepository <<repository>>
+  class NotificationRecipientRepository <<repository>>
+  class NotificationChannelConfigRepository <<repository>>
+  class ScheduledNotificationRepository <<repository>>
+  class NotificationBatchRepository <<repository>>
+  class NotificationAuditTrailRepository <<repository>>
+  class NotificationDeadLetterRepository <<repository>>
+  class NotificationCreated <<domain event>>
+  class NotificationSent <<domain event>>
+  class NotificationFailed <<domain event>>
+  class NotificationTemplateUpdated <<domain event>>
+  class DeliveryAttemptRecorded <<domain event>>
+  class NotificationPreferenceChanged <<domain event>>
+  class NotificationRecipientResolved <<domain event>>
+  class NotificationChannelConfigured <<domain event>>
+  class NotificationScheduled <<domain event>>
+  class NotificationBatchCreated <<domain event>>
+  class NotificationAudited <<domain event>>
+  class NotificationDeadLettered <<domain event>>
+
+  Notification "1" *-- "*" DeliveryAttempt
+  Notification "1" *-- "1" NotificationTemplate
+  Notification "1" *-- "1" NotificationPreference
+  Notification "1" *-- "*" NotificationRecipient
+  Notification "1" *-- "*" ScheduledNotification
+  Notification "1" *-- "*" NotificationBatch
+  Notification "1" *-- "*" NotificationAuditTrail
+  Notification "1" *-- "0..1" NotificationDeadLetter
+  Notification ..> NotificationCreated
+  Notification ..> NotificationSent
+  Notification ..> NotificationFailed
+}
+
+note bottom of UserAccount
+Value Objects reused across service boundaries:
+Money, Address, CurrencyCode, EmailAddress,
+PhoneNumber, Locale, SKU, OrderStatus,
+PaymentIntentStatus, ShipmentStatus, ReviewStatus,
+SessionStatus, NotificationChannel
+end note
+
+@enduml

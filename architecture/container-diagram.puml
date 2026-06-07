@@ -1,0 +1,91 @@
+@startuml
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam componentStyle rectangle
+title AI E-Commerce Platform - Container Diagram
+
+package "Client Layer" {
+  [React Frontend] as FE
+}
+
+package "Edge Layer" {
+  [Nginx API Gateway] as GW
+}
+
+package "Commerce Services" {
+  [User Service] as US
+  [Product Service] as PS
+  [Cart Service] as CS
+  [Order Service] as OS
+  [Payment Service] as PMS
+  [Shipping Service] as SHS
+  [Review Service] as RS
+}
+
+package "AI Services" {
+  [AI Service] as AIS
+}
+
+package "Data Platform" as DP {
+  database "PostgreSQL" as PG
+  database "Redis" as REDIS
+  queue "RabbitMQ" as MQ
+  database "Neo4j" as NEO
+  database "Qdrant" as QD
+}
+
+package "Observability" {
+  [Prometheus] as PROM
+  [Grafana] as GRAF
+}
+
+FE --> GW : HTTPS
+GW --> US : /api/auth, /api/users
+GW --> PS : /api/products
+GW --> CS : /api/cart
+GW --> OS : /api/orders
+GW --> PMS : /api/payment
+GW --> SHS : /api/shipping
+GW --> RS : /api/reviews
+GW --> AIS : /api/chat
+
+US --> PG
+PS --> PG
+PS --> QD
+CS --> REDIS
+OS --> PG
+PMS --> PG
+SHS --> PG
+RS --> PG
+
+US --> MQ
+PS --> MQ
+CS --> MQ
+OS --> MQ
+PMS --> MQ
+SHS --> MQ
+RS --> MQ
+
+AIS --> NEO
+AIS --> QD
+AIS --> REDIS
+AIS --> MQ
+
+PROM --> GW : scrape metrics
+PROM --> US : scrape metrics
+PROM --> PS : scrape metrics
+PROM --> CS : scrape metrics
+PROM --> OS : scrape metrics
+PROM --> PMS : scrape metrics
+PROM --> SHS : scrape metrics
+PROM --> RS : scrape metrics
+PROM --> AIS : scrape metrics
+GRAF --> PROM : dashboards / alerts
+
+note bottom of DP
+PostgreSQL for transactional state, Redis for fast state, RabbitMQ for async events,
+Neo4j for knowledge graph, Qdrant for vector search.
+end note
+
+@enduml

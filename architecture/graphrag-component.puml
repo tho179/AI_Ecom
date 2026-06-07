@@ -1,0 +1,67 @@
+@startuml
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam componentStyle rectangle
+
+package "Client" {
+  [Web / Mobile / Chat UI] as UI
+}
+
+package "GraphRAG Service" {
+  [GraphRAG API] as API
+  [Intent Detector] as ID
+  [Entity Linker] as EL
+  [Neo4j Retriever] as NR
+  [Qdrant Retriever] as QR
+  [Ranking Engine] as RE
+  [Context Fusion] as CF
+  [Prompt Builder] as PB
+  [Response Generator] as RG
+}
+
+package "External AI" {
+  [Llama 3] as L3
+}
+
+package "Knowledge Stores" {
+  database "Neo4j" as NEO
+  database "Qdrant" as QD
+  database "Metadata Registry" as PG
+}
+
+UI --> API
+API --> ID
+API --> EL
+API --> NR
+API --> QR
+API --> RE
+API --> CF
+API --> PB
+API --> RG
+RG --> L3
+
+NR --> NEO
+QR --> QD
+RE --> NEO
+RE --> QD
+CF --> PG
+CF --> NEO
+CF --> QD
+PB --> PG
+PB --> NEO
+PB --> QD
+
+note bottom of NR
+Graph retrieval and expansion use canonical graph paths
+end note
+
+note bottom of QR
+Dense retrieval uses Qdrant chunks and embeddings
+end note
+
+note bottom of L3
+Final response generation and grounding synthesis
+end note
+
+@enduml

@@ -1,0 +1,104 @@
+@startuml
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam componentStyle rectangle
+title AI E-Commerce Platform - Component Diagram
+
+package "Gateway" {
+  [Route Resolver] as GR
+  [JWT Auth Filter] as GAUTH
+  [Rate Limiter] as GRL
+  [Access Logger] as GLOG
+}
+
+package "User Service" {
+  [Auth Controller] as UCTRL
+  [User Application Service] as UAPP
+  [User Repository] as UREP
+  [Token / Password Service] as UTOKEN
+}
+
+package "Product Service" {
+  [Catalog Controller] as PCTRL
+  [Product Application Service] as PAPP
+  [Product Repository] as PREP
+  [Search Sync Publisher] as PPUB
+}
+
+package "Cart Service" {
+  [Cart Controller] as CCTRL
+  [Cart Application Service] as CAPP
+  [Cart Repository] as CREP
+}
+
+package "Order Service" {
+  [Order Controller] as OCTRL
+  [Order Orchestrator] as OAPP
+  [Saga Coordinator] as OSAGA
+  [Order Repository] as OREP
+}
+
+package "AI Service" {
+  [Chat API] as ACHAT
+  [Recommendation API] as AREC
+  [Retrieval Orchestrator] as AORCH
+  [Vector Retriever] as AVEC
+  [Graph Retriever] as AGR
+  [Prompt Composer] as APROMPT
+}
+
+database "PostgreSQL" as PG
+database "Redis" as REDIS
+queue "RabbitMQ" as MQ
+database "Neo4j" as NEO
+database "Qdrant" as QD
+
+GR --> GAUTH
+GR --> GRL
+GR --> GLOG
+
+GAUTH --> UCTRL : validate token / login
+UCTRL --> UAPP
+UAPP --> UREP
+UTOKEN --> UAPP
+UREP --> PG
+
+PCTRL --> PAPP
+PAPP --> PREP
+PAPP --> PPUB
+PREP --> PG
+PPUB --> MQ
+
+CCTRL --> CAPP
+CAPP --> CREP
+CREP --> REDIS
+
+OCTRL --> OAPP
+OAPP --> OSAGA
+OAPP --> OREP
+OSAGA --> MQ
+OREP --> PG
+
+ACHAT --> AORCH
+AREC --> AORCH
+AORCH --> AVEC
+AORCH --> AGR
+AORCH --> APROMPT
+AVEC --> QD
+AGR --> NEO
+AORCH --> REDIS
+AREC --> QD
+ACHAT --> MQ
+
+note right of GR
+Edge security: TLS termination, JWT enforcement, throttling,
+request correlation, and structured logging.
+end note
+
+note right of AORCH
+AI orchestration combines graph retrieval, vector search,
+prompt composition, and response generation.
+end note
+
+@enduml

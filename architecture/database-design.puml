@@ -1,0 +1,510 @@
+@startuml
+hide circle
+skinparam packageStyle rectangle
+skinparam shadowing false
+left to right direction
+
+package "user_svc" {
+  entity user_account {
+    * user_account_id : UUID <<PK>>
+    --
+    email : text <<UK>>
+    password_hash : text
+    status : text
+    created_at : timestamptz
+    updated_at : timestamptz
+  }
+  entity user_profile {
+    * profile_id : UUID <<PK>>
+    --
+    user_account_id : UUID <<FK>>
+    full_name : text
+    avatar_url : text
+    date_of_birth : date
+  }
+  entity user_address {
+    * address_id : UUID <<PK>>
+    --
+    user_account_id : UUID <<FK>>
+    label : text
+    recipient_name : text
+    line1 : text
+    city : text
+    country_code : text
+    postal_code : text
+    is_default : boolean
+  }
+  entity user_preference {
+    * preference_id : UUID <<PK>>
+    --
+    user_account_id : UUID <<FK>>
+    preferred_language : text
+    preferred_currency : text
+    marketing_opt_in : boolean
+  }
+  entity user_session {
+    * session_id : UUID <<PK>>
+    --
+    user_account_id : UUID <<FK>>
+    refresh_token_hash : text
+    expires_at : timestamptz
+    revoked_at : timestamptz
+  }
+  entity user_audit_log {
+    * audit_id : UUID <<PK>>
+    --
+    entity_name : text
+    entity_id : UUID
+    action_type : text
+    changed_by : UUID
+    changed_at : timestamptz
+  }
+}
+
+package "product_svc" {
+  entity brand {
+    * brand_id : UUID <<PK>>
+    --
+    name : text <<UK>>
+    logo_url : text
+    active : boolean
+  }
+  entity category {
+    * category_id : UUID <<PK>>
+    --
+    parent_category_id : UUID <<FK>>
+    name : text
+    slug : text <<UK>>
+    active : boolean
+  }
+  entity product {
+    * product_id : UUID <<PK>>
+    --
+    brand_id : UUID <<FK>>
+    category_id : UUID <<FK>>
+    sku : text <<UK>>
+    name : text
+    description : text
+    status : text
+    base_price_amount : numeric
+    base_price_currency : text
+  }
+  entity product_variant {
+    * variant_id : UUID <<PK>>
+    --
+    product_id : UUID <<FK>>
+    variant_sku : text <<UK>>
+    color : text
+    size : text
+    price_delta_amount : numeric
+    active : boolean
+  }
+  entity product_attribute {
+    * attribute_id : UUID <<PK>>
+    --
+    product_id : UUID <<FK>>
+    attribute_key : text
+    attribute_value : text
+    value_type : text
+  }
+  entity product_image {
+    * image_id : UUID <<PK>>
+    --
+    product_id : UUID <<FK>>
+    image_url : text
+    alt_text : text
+    sort_order : int
+  }
+  entity inventory_item {
+    * inventory_item_id : UUID <<PK>>
+    --
+    product_id : UUID <<FK>>
+    warehouse_code : text
+    available_qty : int
+    reserved_qty : int
+  }
+  entity product_price_history {
+    * price_history_id : UUID <<PK>>
+    --
+    product_id : UUID <<FK>>
+    old_price_amount : numeric
+    new_price_amount : numeric
+    changed_at : timestamptz
+  }
+  entity product_audit_log {
+    * audit_id : UUID <<PK>>
+    --
+    entity_name : text
+    entity_id : UUID
+    action_type : text
+    changed_by : UUID
+    changed_at : timestamptz
+  }
+}
+
+package "cart_svc" {
+  entity cart {
+    * cart_id : UUID <<PK>>
+    --
+    user_id : UUID
+    status : text
+    currency : text
+    expires_at : timestamptz
+  }
+  entity cart_item {
+    * cart_item_id : UUID <<PK>>
+    --
+    cart_id : UUID <<FK>>
+    product_id : UUID
+    variant_id : UUID
+    quantity : int
+    unit_price_amount : numeric
+  }
+  entity cart_coupon {
+    * cart_coupon_id : UUID <<PK>>
+    --
+    cart_id : UUID <<FK>>
+    coupon_code : text
+    discount_amount : numeric
+  }
+  entity cart_pricing_snapshot {
+    * pricing_snapshot_id : UUID <<PK>>
+    --
+    cart_id : UUID <<FK>>
+    subtotal_amount : numeric
+    tax_amount : numeric
+    shipping_amount : numeric
+    total_amount : numeric
+  }
+  entity cart_audit_log {
+    * audit_id : UUID <<PK>>
+    --
+    entity_name : text
+    entity_id : UUID
+    action_type : text
+    changed_by : UUID
+    changed_at : timestamptz
+  }
+}
+
+package "order_svc" {
+  entity order_header {
+    * order_id : UUID <<PK>>
+    --
+    order_number : text <<UK>>
+    user_id : UUID
+    cart_id : UUID
+    status : text
+    subtotal_amount : numeric
+    total_amount : numeric
+    placed_at : timestamptz
+  }
+  entity order_line {
+    * order_line_id : UUID <<PK>>
+    --
+    order_id : UUID <<FK>>
+    product_id : UUID
+    variant_id : UUID
+    quantity : int
+    unit_price_amount : numeric
+    line_total_amount : numeric
+  }
+  entity order_address {
+    * order_address_id : UUID <<PK>>
+    --
+    order_id : UUID <<FK>>
+    recipient_name : text
+    line1 : text
+    city : text
+    postal_code : text
+    country_code : text
+  }
+  entity order_payment_ref {
+    * order_payment_ref_id : UUID <<PK>>
+    --
+    order_id : UUID <<FK>>
+    payment_intent_id : UUID
+    payment_status : text
+  }
+  entity order_shipment_ref {
+    * order_shipment_ref_id : UUID <<PK>>
+    --
+    order_id : UUID <<FK>>
+    shipment_id : UUID
+    shipment_status : text
+  }
+  entity order_status_history {
+    * history_id : UUID <<PK>>
+    --
+    order_id : UUID <<FK>>
+    from_status : text
+    to_status : text
+    changed_at : timestamptz
+    changed_by : UUID
+  }
+  entity return_request {
+    * return_request_id : UUID <<PK>>
+    --
+    order_id : UUID <<FK>>
+    reason : text
+    status : text
+    requested_at : timestamptz
+    resolved_at : timestamptz
+  }
+  entity order_audit_log {
+    * audit_id : UUID <<PK>>
+    --
+    entity_name : text
+    entity_id : UUID
+    action_type : text
+    changed_by : UUID
+    changed_at : timestamptz
+  }
+}
+
+package "payment_svc" {
+  entity payment_intent {
+    * payment_intent_id : UUID <<PK>>
+    --
+    order_id : UUID
+    user_id : UUID
+    amount : numeric
+    currency : text
+    status : text
+    provider_name : text
+    idempotency_key : text <<UK>>
+  }
+  entity payment_transaction {
+    * payment_transaction_id : UUID <<PK>>
+    --
+    payment_intent_id : UUID <<FK>>
+    provider_transaction_id : text <<UK>>
+    transaction_type : text
+    amount : numeric
+    currency : text
+    status : text
+  }
+  entity refund_request {
+    * refund_request_id : UUID <<PK>>
+    --
+    payment_intent_id : UUID <<FK>>
+    amount : numeric
+    currency : text
+    reason : text
+    status : text
+  }
+  entity payment_method {
+    * payment_method_id : UUID <<PK>>
+    --
+    user_id : UUID
+    type : text
+    masked_number : text
+    expiry_month : int
+    expiry_year : int
+    is_default : boolean
+  }
+  entity payment_ledger_entry {
+    * ledger_entry_id : UUID <<PK>>
+    --
+    payment_intent_id : UUID <<FK>>
+    entry_type : text
+    amount : numeric
+    currency : text
+    created_at : timestamptz
+  }
+  entity payment_reconciliation {
+    * reconciliation_id : UUID <<PK>>
+    --
+    provider_name : text
+    provider_reference : text
+    reconciled_at : timestamptz
+    matched : boolean
+  }
+  entity payment_audit_log {
+    * audit_id : UUID <<PK>>
+    --
+    entity_name : text
+    entity_id : UUID
+    action_type : text
+    changed_by : UUID
+    changed_at : timestamptz
+  }
+}
+
+package "shipping_svc" {
+  entity carrier {
+    * carrier_id : UUID <<PK>>
+    --
+    name : text
+    service_level : text
+    active : boolean
+  }
+  entity shipment {
+    * shipment_id : UUID <<PK>>
+    --
+    order_id : UUID
+    carrier_id : UUID <<FK>>
+    status : text
+    tracking_number : text <<UK>>
+    shipped_at : timestamptz
+    delivered_at : timestamptz
+  }
+  entity parcel {
+    * parcel_id : UUID <<PK>>
+    --
+    shipment_id : UUID <<FK>>
+    weight : numeric
+    length : numeric
+    width : numeric
+    height : numeric
+  }
+  entity tracking_event {
+    * tracking_event_id : UUID <<PK>>
+    --
+    shipment_id : UUID <<FK>>
+    tracking_number : text
+    event_code : text
+    event_description : text
+    occurred_at : timestamptz
+  }
+  entity shipping_label {
+    * shipping_label_id : UUID <<PK>>
+    --
+    shipment_id : UUID <<FK>>
+    label_url : text
+    generated_at : timestamptz
+    generated_by : UUID
+  }
+  entity carrier_rate {
+    * carrier_rate_id : UUID <<PK>>
+    --
+    carrier_id : UUID <<FK>>
+    zone_code : text
+    price_amount : numeric
+    price_currency : text
+    active : boolean
+  }
+  entity shipment_audit_log {
+    * audit_id : UUID <<PK>>
+    --
+    entity_name : text
+    entity_id : UUID
+    action_type : text
+    changed_by : UUID
+    changed_at : timestamptz
+  }
+}
+
+package "review_svc" {
+  entity review {
+    * review_id : UUID <<PK>>
+    --
+    product_id : UUID
+    user_id : UUID
+    rating : int
+    title : text
+    body : text
+    status : text
+  }
+  entity review_comment {
+    * review_comment_id : UUID <<PK>>
+    --
+    review_id : UUID <<FK>>
+    user_id : UUID
+    body : text
+    created_at : timestamptz
+  }
+  entity review_vote {
+    * review_vote_id : UUID <<PK>>
+    --
+    review_id : UUID <<FK>>
+    user_id : UUID
+    helpful : boolean
+    voted_at : timestamptz
+  }
+  entity review_report {
+    * review_report_id : UUID <<PK>>
+    --
+    review_id : UUID <<FK>>
+    reporter_id : UUID
+    reason : text
+    status : text
+    reported_at : timestamptz
+    resolved_at : timestamptz
+  }
+  entity review_moderation_action {
+    * moderation_action_id : UUID <<PK>>
+    --
+    review_id : UUID <<FK>>
+    moderator_id : UUID
+    action_type : text
+    reason : text
+    action_at : timestamptz
+  }
+  entity review_summary {
+    * review_summary_id : UUID <<PK>>
+    --
+    product_id : UUID <<UK>>
+    average_rating : numeric
+    review_count : int
+    last_updated : timestamptz
+  }
+  entity review_audit_log {
+    * audit_id : UUID <<PK>>
+    --
+    entity_name : text
+    entity_id : UUID
+    action_type : text
+    changed_by : UUID
+    changed_at : timestamptz
+  }
+}
+
+user_account ||--|| user_profile
+user_account ||--o{ user_address
+user_account ||--o{ user_preference
+user_account ||--o{ user_session
+user_account ||--o{ auth_credential
+
+product ||--o{ product_variant
+product ||--o{ product_attribute
+product ||--o{ inventory_item
+product ||--o{ product_price_history
+product ||--o{ product_image
+product ||--o{ product_tag
+product ||--|| specification_sheet
+brand ||--o{ product
+category ||--o{ category
+category ||--o{ product
+
+cart ||--o{ cart_item
+cart ||--o{ cart_coupon
+cart ||--|| cart_pricing_snapshot
+cart ||--o{ cart_audit_log
+
+order_header ||--o{ order_line
+order_header ||--|| order_address
+order_header ||--o{ order_payment_ref
+order_header ||--o{ order_shipment_ref
+order_header ||--o{ order_status_history
+order_header ||--o{ return_request
+
+payment_intent ||--o{ payment_transaction
+payment_intent ||--o{ refund_request
+payment_intent ||--o{ payment_ledger_entry
+payment_intent ||--o{ payment_reconciliation
+
+carrier ||--o{ carrier_rate
+shipment ||--o{ parcel
+shipment ||--o{ tracking_event
+shipment ||--|| shipping_label
+shipment ||--o{ shipment_audit_log
+
+review ||--o{ review_comment
+review ||--o{ review_vote
+review ||--o{ review_report
+review ||--o{ review_moderation_action
+review ||--o{ review_audit_log
+review ||--o{ review_summary
+
+@enduml

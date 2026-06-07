@@ -1,0 +1,110 @@
+@startuml
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam componentStyle rectangle
+
+package "AI Content Sources" {
+  [Product Metadata] as PM
+  [Product Description] as PD
+  [Technical Specification] as TS
+  [FAQ] as FAQ
+  [Return Policy] as RP
+  [Shipping Policy] as SP
+  [Warranty Policy] as WP
+  [Promotion Policy] as PP
+  [Brand Information] as BI
+}
+
+package "AI Service" {
+  [Embedding Service\nBAAI/bge-large-en-v1.5] as EMB
+  [Hybrid Search API] as API
+  [Filter Engine] as FE
+  [Reranker] as RR
+}
+
+package "Qdrant Collections" {
+  database "product_chunks" as PC
+  database "product_summary" as PS
+  database "review_chunks" as RC
+  database "faq_chunks" as FC
+  database "policy_chunks" as POL
+  database "brand_chunks" as BC
+  database "user_profile_vectors" as UP
+  database "session_vectors" as SC
+  database "graphrag_evidence" as GE
+  database "intent_vectors" as IN
+}
+
+package "Metadata / Graph" {
+  database "PostgreSQL Registry" as PG
+  database "Neo4j Links" as NEO
+}
+
+PM --> EMB
+PD --> EMB
+TS --> EMB
+FAQ --> EMB
+RP --> EMB
+SP --> EMB
+WP --> EMB
+PP --> EMB
+BI --> EMB
+
+EMB --> PC
+EMB --> PS
+EMB --> RC
+EMB --> FC
+EMB --> POL
+EMB --> BC
+EMB --> UP
+EMB --> SC
+EMB --> GE
+EMB --> IN
+
+API --> FE
+FE --> PC
+FE --> PS
+FE --> RC
+FE --> FC
+FE --> POL
+FE --> BC
+FE --> UP
+FE --> SC
+FE --> GE
+FE --> IN
+
+API --> RR
+RR --> PC
+RR --> PS
+RR --> RC
+RR --> FC
+RR --> POL
+RR --> BC
+RR --> UP
+RR --> SC
+RR --> GE
+RR --> IN
+
+PG --> PC
+PG --> PS
+PG --> RC
+PG --> FC
+PG --> POL
+PG --> BC
+PG --> UP
+PG --> SC
+PG --> GE
+PG --> IN
+
+NEO --> GE
+NEO --> PC
+NEO --> PS
+
+note bottom of EMB
+Model: BAAI/bge-large-en-v1.5
+Vector size: 1024
+Distance: Cosine
+end note
+
+@enduml

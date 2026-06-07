@@ -1,0 +1,31 @@
+@startuml
+actor User
+participant "Hybrid RAG API" as API
+participant "Intent Detector" as ID
+participant "Entity Extractor" as EX
+participant "BGE Embedder" as BE
+participant "Qdrant" as QD
+participant "Reranker" as RR
+participant "Context Fusion" as CF
+participant "Prompt Builder" as PB
+participant "Llama 3" as L3
+
+User -> API : question
+API -> ID : detect intent(question)
+ID --> API : intent + confidence
+API -> EX : extract entities(question)
+EX --> API : entities
+API -> BE : embed(question, intent, entities)
+BE --> API : query vector
+API -> QD : search(vector, filters)
+QD --> API : candidate chunks
+API -> RR : rerank(question, candidates, intent, entities)
+RR --> API : ranked chunks
+API -> CF : fuse(ranked chunks)
+CF --> API : context bundle
+API -> PB : build prompt(question, intent, entities, context bundle)
+PB --> API : final prompt
+API -> L3 : generate(final prompt)
+L3 --> API : answer
+API --> User : answer + citations + confidence
+@enduml
